@@ -1,17 +1,14 @@
 package com.diegogomez.service;
 
 import com.diegogomez.model.Product;
-import com.diegogomez.util.ProductFileManager;
-
-import java.util.ArrayList;
+import com.diegogomez.repository.ProductRepository;
+import java.util.List;  
 import java.util.Comparator;
 
 public class InventoryService {
-    private final ProductFileManager fileManager = new ProductFileManager();
-    private final ArrayList<Product> products = new ArrayList<>();
-
-    public InventoryService() {
-        products.addAll(fileManager.loadProducts());
+    private final ProductRepository repository;
+    public InventoryService(ProductRepository repository) {
+        this.repository = repository;
     }
 
     public void addProduct(Product product) {
@@ -39,13 +36,13 @@ public class InventoryService {
         if (existing != null) {
             System.out.println("A product with this ID already exists.");
         } else {
-            products.add(product);
+            repository.save(product);
             System.out.println("Product registered successfully.");
-            fileManager.saveProducts(products);
         }
     }
 
     public void listProducts() {
+        List<Product> products = repository.findAll();
         if (products.isEmpty()) {
             System.out.println("No products registered.");
             return;
@@ -56,12 +53,7 @@ public class InventoryService {
     }
 
     public Product findProductById(int id) {
-        for (Product p : products) {
-            if (p.getId() == id) {
-                return p;
-            }
-        }
-        return null;
+        return repository.findById(id).orElse(null);
     }
 
     public void updateStock(int id, int newStock) {
@@ -70,7 +62,7 @@ public class InventoryService {
             if (newStock >= 0) {
                 product.setStock(newStock);
                 System.out.println("Stock updated successfully: " + newStock);
-                fileManager.saveProducts(products);
+                repository.save(product);
             } else {
                 System.out.println("The new stock cannot be negative.");
             }
@@ -82,15 +74,15 @@ public class InventoryService {
     public void deleteProduct(int id) {
         Product product = findProductById(id);
         if (product != null) {
-            products.remove(product);
+            repository.deleteById(id);
             System.out.println("Product with ID " + id + " was deleted.");
-            fileManager.saveProducts(products);
         } else {
             System.out.println("Product not found.");
         }
     }
 
     public double calculateInventoryValue() {
+        List<Product> products = repository.findAll();
         if (products.isEmpty()) {
             return 0;
         }
@@ -102,6 +94,7 @@ public class InventoryService {
     }
 
     public void listLowStockProducts(int minimumStock) {
+        List<Product> products = repository.findAll();
         boolean found = false;
         for (Product p : products) {
             if (p.getStock() <= minimumStock) {
@@ -119,6 +112,7 @@ public class InventoryService {
             System.out.println("Please enter a valid product name.");
             return;
         }
+        List<Product> products = repository.findAll();
         boolean found = false;
         for (Product p : products) {
             if (p.getName().toLowerCase().contains(name.toLowerCase())) {
@@ -132,6 +126,7 @@ public class InventoryService {
     }
 
     public void sortProductsByPrice() {
+        List<Product> products = repository.findAll();
         if (products.isEmpty()) {
             System.out.println("No products to sort.");
             return;
@@ -162,7 +157,7 @@ public class InventoryService {
         }
         product.setName(newName);
         product.setPrice(newPrice);
-        fileManager.saveProducts(products);
+        repository.save(product);
         System.out.println("Product updated: " + product);
     }
 }

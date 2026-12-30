@@ -1,6 +1,8 @@
 package com.diegogomez.app;
 
 import com.diegogomez.model.Product;
+import com.diegogomez.repository.CsvProductRepository;
+import com.diegogomez.repository.ProductRepository;
 import com.diegogomez.service.InventoryService;
 
 import java.util.InputMismatchException;
@@ -9,7 +11,8 @@ import java.util.Scanner;
 public class Main {
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
-        InventoryService inventory = new InventoryService();
+        ProductRepository repository = new CsvProductRepository();
+        InventoryService inventory = new InventoryService(repository);
         int option = 0;
         do {
             try {
