@@ -1,84 +1,63 @@
 package com.diegogomez.service;
 
+import com.diegogomez.exception.DuplicateProductException;
+import com.diegogomez.exception.InvalidProductException;
+import com.diegogomez.exception.ProductNotFoundException;
 import com.diegogomez.model.Product;
 import com.diegogomez.repository.ProductRepository;
-import java.util.List;  
+
 import java.util.Comparator;
+import java.util.List;
+import java.util.ArrayList;
 
 public class InventoryService {
     private final ProductRepository repository;
+
     public InventoryService(ProductRepository repository) {
         this.repository = repository;
     }
 
     public void addProduct(Product product) {
-        Product existing = findProductById(product.getId());
         if (product.getPrice() < 0) {
-            System.out.println("The price cannot be negative.");
-            return;
+            throw new InvalidProductException("The price cannot be negative.");
         }
         if (product.getStock() < 0) {
-            System.out.println("The stock cannot be negative.");
-            return;
+            throw new InvalidProductException("The stock cannot be negative.");
         }
         if (product.getName() == null || product.getName().isBlank()) {
-            System.out.println("The product name cannot be empty.");
-            return;
+            throw new InvalidProductException("The product name cannot be empty.");
         }
         if (product.getName().contains(",")) {
-            System.out.println("The product name cannot contain commas.");
-            return;
+            throw new InvalidProductException("The product name cannot contain commas.");
         }
         if (product.getId() <= 0) {
-            System.out.println("The ID must be greater than 0.");
-            return;
+            throw new InvalidProductException("The product ID must be a positive integer.");
         }
-        if (existing != null) {
-            System.out.println("A product with this ID already exists.");
-        } else {
-            repository.save(product);
-            System.out.println("Product registered successfully.");
+        if (repository.findById(product.getId()).isPresent()) {
+            throw new DuplicateProductException("A product with this ID already exists.");
         }
+        repository.save(product);
     }
 
-    public void listProducts() {
-        List<Product> products = repository.findAll();
-        if (products.isEmpty()) {
-            System.out.println("No products registered.");
-            return;
-        }
-        for (Product p : products) {
-            System.out.println(p);
-        }
+    public List<Product> getAllProducts() {
+        return repository.findAll();
     }
 
     public Product findProductById(int id) {
-        return repository.findById(id).orElse(null);
+        return repository.findById(id).orElseThrow(() -> new ProductNotFoundException("Product with ID " + id + " not found."));
     }
 
     public void updateStock(int id, int newStock) {
         Product product = findProductById(id);
-        if (product != null) {
-            if (newStock >= 0) {
-                product.setStock(newStock);
-                System.out.println("Stock updated successfully: " + newStock);
-                repository.save(product);
-            } else {
-                System.out.println("The new stock cannot be negative.");
-            }
-        } else {
-            System.out.println("Product does not exist.");
+        if (newStock < 0) {
+            throw new InvalidProductException("The stock cannot be negative.");
         }
+        product.setStock(newStock);
+        repository.save(product);
     }
 
     public void deleteProduct(int id) {
-        Product product = findProductById(id);
-        if (product != null) {
-            repository.deleteById(id);
-            System.out.println("Product with ID " + id + " was deleted.");
-        } else {
-            System.out.println("Product not found.");
-        }
+        repository.deleteById(id);
     }
 
     public double calculateInventoryValue() {
@@ -93,71 +72,52 @@ public class InventoryService {
         return total;
     }
 
-    public void listLowStockProducts(int minimumStock) {
-        List<Product> products = repository.findAll();
-        boolean found = false;
-        for (Product p : products) {
+    public List<Product> getLowStockProducts(int minimumStock) {
+        if (minimumStock < 0) {
+            throw new InvalidProductException("The minimum stock cannot be negative.");
+        }
+        List<Product> lowStock = new ArrayList<>();
+        for (Product p : repository.findAll()) {
             if (p.getStock() <= minimumStock) {
-                System.out.println("Low-stock product: " + p);
-                found = true;
+                lowStock.add(p);
             }
         }
-        if (!found) {
-            System.out.println("No products with low stock.");
-        }
+        return lowStock;
     }
 
-    public void searchProductsByName(String name) {
+    public List<Product> searchProductsByName(String name) {
         if (name == null || name.isBlank()) {
-            System.out.println("Please enter a valid product name.");
-            return;
+            throw new InvalidProductException("The product name cannot be empty.");
         }
+        List<Product> results = new ArrayList<>();
         List<Product> products = repository.findAll();
-        boolean found = false;
         for (Product p : products) {
             if (p.getName().toLowerCase().contains(name.toLowerCase())) {
-                System.out.println("Product found: " + p);
-                found = true;
+                results.add(p);
             }
         }
-        if (!found) {
-            System.out.println("Product not found");
-        }
+        return results;
     }
 
-    public void sortProductsByPrice() {
+    public List<Product> getProductsSortedByPrice() {
         List<Product> products = repository.findAll();
-        if (products.isEmpty()) {
-            System.out.println("No products to sort.");
-            return;
-        }
         products.sort(Comparator.comparingDouble(Product::getPrice));
-        for (Product p : products) {
-            System.out.println(p);
-        }
+        return products;
     }
 
     public void updateProduct(int id, String newName, double newPrice) {
         Product product = findProductById(id);
-        if (product == null) {
-            System.out.println("Product not found");
-            return;
-        }
         if (newName == null || newName.isBlank()) {
-            System.out.println("Product name not valid");
-            return;
+            throw new InvalidProductException("The product name cannot be empty.");
         }
         if (newName.contains(",")) {
-            System.out.println("The product name cannot contain commas.");
-            return;
+            throw new InvalidProductException("The product name cannot contain commas.");
         }
         if (newPrice < 0) {
-            System.out.println("Product price not valid");
-            return;
+            throw new InvalidProductException("The product price cannot be negative.");
         }
         product.setName(newName);
         product.setPrice(newPrice);
         repository.save(product);
-        System.out.println("Product updated: " + product);
     }
 }

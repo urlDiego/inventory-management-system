@@ -1,5 +1,6 @@
 package com.diegogomez.app;
 
+import com.diegogomez.exception.InventoryException;
 import com.diegogomez.model.Product;
 import com.diegogomez.repository.CsvProductRepository;
 import com.diegogomez.repository.ProductRepository;
@@ -7,6 +8,7 @@ import com.diegogomez.service.InventoryService;
 
 import java.util.InputMismatchException;
 import java.util.Scanner;
+import java.util.List;
 
 public class Main {
     public static void main(String[] args) {
@@ -43,21 +45,17 @@ public class Main {
                         int stock = scanner.nextInt();
                         Product product = new Product(productId, name, price, stock);
                         inventory.addProduct(product);
-                        inventory.listProducts();
+                        System.out.println("Product registered successfully.");
                         break;
                     }
                     case 2:
-                        inventory.listProducts();
+                        printProducts(inventory.getAllProducts());
                         break;
                     case 3: {
                         System.out.println("Enter product ID:");
                         int productId = scanner.nextInt();
                         Product found = inventory.findProductById(productId);
-                        if (found != null) {
-                            System.out.println("Product found: " + found);
-                        } else {
-                            System.out.println("Product not found");
-                        }
+                        System.out.println("Product found: " + found);
                         break;
                     }
                     case 4: {
@@ -66,14 +64,14 @@ public class Main {
                         System.out.println("Enter new stock for the product: ");
                         int newStock = scanner.nextInt();
                         inventory.updateStock(productId, newStock);
+                        System.out.println("Stock updated successfully.");
                         break;
                     }
                     case 5: {
                         System.out.println("Enter product ID: ");
                         int productId = scanner.nextInt();
                         inventory.deleteProduct(productId);
-                        System.out.println("List of updated products: ");
-                        inventory.listProducts();
+                        System.out.println("Product deleted successfully.");
                         break;
                     }
                     case 6: {
@@ -84,18 +82,18 @@ public class Main {
                     case 7: {
                         System.out.println("Enter the minimum stock level: ");
                         int minStock = scanner.nextInt();
-                        inventory.listLowStockProducts(minStock);
+                        printProducts(inventory.getLowStockProducts(minStock));
                         break;
                     }
                     case 8: {
                         scanner.nextLine();
                         System.out.println("Enter the name: ");
                         String name = scanner.nextLine();
-                        inventory.searchProductsByName(name);
+                        printProducts(inventory.searchProductsByName(name));
                         break;
                     }
                     case 9:
-                        inventory.sortProductsByPrice();
+                        printProducts(inventory.getProductsSortedByPrice());
                         break;
                     case 10: {
                         System.out.println("Enter the ID: ");
@@ -106,6 +104,7 @@ public class Main {
                         System.out.println("Enter the new price: ");
                         double newPrice = scanner.nextDouble();
                         inventory.updateProduct(productId, newName, newPrice);
+                        System.out.println("Product updated successfully.");
                         break;
                     }
                     case 11: {
@@ -115,6 +114,8 @@ public class Main {
                     default:
                         System.out.println("Invalid option");
                 }
+            } catch (InventoryException e) {
+                System.out.println("Error: " + e.getMessage());
             } catch (InputMismatchException e) {
                 System.out.println("Error: Please enter a valid number.");
                 scanner.nextLine();
@@ -122,5 +123,14 @@ public class Main {
             }
         } while (option != 11);
         scanner.close();
+    }
+    private static void printProducts(List<Product> products) {
+        if (products.isEmpty()) {
+            System.out.println("No products found.");
+            return;
+        }
+        for (Product p : products) {
+            System.out.println(p);
+        }
     }
 }
