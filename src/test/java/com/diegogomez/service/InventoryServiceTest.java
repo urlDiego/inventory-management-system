@@ -5,7 +5,6 @@ import com.diegogomez.model.Product;
 import com.diegogomez.repository.InMemoryProductRepository;
 import com.diegogomez.exception.DuplicateProductException;
 import com.diegogomez.exception.InvalidProductException;
-import com.diegogomez.repository.ProductRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
